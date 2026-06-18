@@ -1,0 +1,16 @@
+# Configuration Gitleaks
+# On part des règles par défaut de Gitleaks...
+[extend]
+useDefault = true
+
+# ... mais on autorise explicitement les "secrets" intentionnels de la version
+# vulnérable (faille de démonstration documentée dans SECURITY_AUDIT.md).
+# Le secret scanning reste ACTIF et bloquant pour le dossier `secure` et le reste du repo.
+[allowlist]
+description = "Secrets pédagogiques intentionnels de la version vulnérable"
+paths = [
+  '''vulnerable/\.env''',
+  '''vulnerable/server\.js''',
+  '''vulnerable/README\.md''',
+  '''SECURITY_AUDIT\.md''',
+]

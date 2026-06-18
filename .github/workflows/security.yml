@@ -1,0 +1,111 @@
+name: DevSecOps Pipeline (ShopFlow secure)
+
+# La pipeline s'exécute sur push et pull_request.
+on:
+  push:
+    branches: ['**']
+  pull_request:
+    branches: ['**']
+
+permissions:
+  contents: read
+  security-events: write
+
+env:
+  WORKDIR: secure
+
+jobs:
+  # 1) Tests applicatifs : vérifie que l'application fonctionne (+ non-régression sécurité)
+  tests:
+    name: Tests applicatifs (npm test)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Installer les dépendances
+        working-directory: ${{ env.WORKDIR }}
+        run: npm ci || npm install
+      - name: Lancer les tests
+        working-directory: ${{ env.WORKDIR }}
+        env:
+          JWT_SECRET: ci_secret_at_least_32_chars_long_0000000000
+          NODE_ENV: test
+        run: npm test
+
+  # 2) SCA : audit des dépendances (échoue sur faille critique)
+  dependency-audit:
+    name: SCA - npm audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Installer les dépendances
+        working-directory: ${{ env.WORKDIR }}
+        run: npm install
+      - name: npm audit (bloquant sur critique)
+        working-directory: ${{ env.WORKDIR }}
+        run: npm audit --audit-level=critical
+
+  # 3) SAST : analyse statique du code avec Semgrep
+  sast:
+    name: SAST - Semgrep
+    runs-on: ubuntu-latest
+    container:
+      image: returntocorp/semgrep
+    steps:
+      - uses: actions/checkout@v4
+      - name: Semgrep scan (règles OWASP / sécurité)
+        run: |
+          semgrep --error \
+            --config p/owasp-top-ten \
+            --config p/javascript \
+            --config p/nodejs \
+            secure
+        # Note : on scanne `secure`. Le dossier `vulnerable` est exclu volontairement
+        # (il contient des failles intentionnelles documentées).
+
+  # 4) Secret scanning : détection de secrets exposés
+  secret-scan:
+    name: Secret scanning - Gitleaks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITLEAKS_CONFIG: .gitleaks.toml
+
+  # 5) DAST : scan dynamique de l'application en fonctionnement (OWASP ZAP baseline)
+  dast:
+    name: DAST - OWASP ZAP baseline
+    runs-on: ubuntu-latest
+    needs: tests
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Installer + démarrer l'app sécurisée
+        working-directory: ${{ env.WORKDIR }}
+        env:
+          JWT_SECRET: ci_secret_at_least_32_chars_long_0000000000
+          ALLOWED_ORIGINS: http://localhost:3002
+          PORT: '3002'
+          NODE_ENV: production
+        run: |
+          npm install
+          nohup node server.js > server.log 2>&1 &
+          npx --yes wait-on http://localhost:3002/api/health -t 30000
+      - name: ZAP Baseline Scan
+        uses: zaproxy/action-baseline@v0.12.0
+        with:
+          target: 'http://localhost:3002'
+          # -I : ne pas faire échouer sur les alertes informatives/warnings,
+          # mais le rapport reste publié comme artefact.
+          cmd_options: '-I'
