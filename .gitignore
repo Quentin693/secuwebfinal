@@ -1,0 +1,16 @@
+# Dépendances
+node_modules/
+
+# Bases SQLite générées au runtime
+*.db
+*.db-wal
+*.db-shm
+
+# Secrets — le vrai .env ne doit JAMAIS être committé...
+.env
+# ... SAUF celui de la version vulnérable, exposé VOLONTAIREMENT (faille démo).
+!vulnerable/.env
+
+# Logs / divers
+*.log
+.DS_Store
