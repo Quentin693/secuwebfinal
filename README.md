@@ -7,9 +7,11 @@ Mini application e-commerce développée en **deux versions** dans le même dép
 | `vulnerable/`| Application **volontairement vulnérable** (≥ 10 failles) | 3001  |
 | `secure/`    | Application **corrigée et sécurisée** + pipeline DevSecOps| 3002  |
 
-> Le sujet demande des branches `vulnerable` et `secure`. Ici les deux versions
-> coexistent dans **deux dossiers** (plus simple à comparer côte à côte). Voir la
-> section *Organisation Git* du rapport pour créer les branches si nécessaire.
+> Le sujet demande des branches `vulnerable` et `secure`. Les deux versions
+> coexistent dans **deux dossiers** sur `main`, et les branches Git sont
+> également disponibles sur le dépôt distant :
+> - `vulnerable` → version vulnérable seule
+> - `secure` → version complète (sécurisée + pipeline + rapport)
 
 ## Stack technique
 

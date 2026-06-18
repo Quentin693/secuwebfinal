@@ -96,16 +96,19 @@ npm test             # tests applicatifs + sécurité
 
 ## 4. Organisation Git
 
-Le sujet demande deux branches `vulnerable` et `secure`. Le dépôt utilise ici
-**deux dossiers** dans la branche principale pour faciliter la comparaison, mais
-on peut matérialiser les branches ainsi :
+Le sujet demande deux branches `vulnerable` et `secure`. Le dépôt utilise
+**deux dossiers** sur `main` pour faciliter la comparaison, et les branches
+sont créées sur GitHub :
+
+| Branche | Contenu |
+|---------|---------|
+| `vulnerable` | Application vulnérable (`vulnerable/`) |
+| `secure` | Projet complet : version sécurisée + pipeline + rapport |
+| `main` | Identique à `secure` (branche principale) |
 
 ```bash
-# Branche vulnerable (ne garde que la version vulnérable + doc)
-git checkout -b vulnerable
-
-# Branche secure (version corrigée + pipeline)
-git checkout -b secure
+git checkout vulnerable   # version vulnérable uniquement
+git checkout secure       # version complète sécurisée
 ```
 
 **Convention de commits (exemples) :**
